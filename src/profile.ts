@@ -21,9 +21,11 @@ import type {
 import { strataConfigPath } from './config.js';
 import { strataProfileIntro, strataSectionAdvanced, strataSetupIntro, strataWorkspace, strataWorkspaceHint, strataDataRoot, strataDataRootHint, strataPython, strataPythonHint } from './locale.js';
 import { profileFields } from './fields.js';
+import { strataShapeFit } from './fit.js';
 import {
   asProfile,
   catalogFamilyFor,
+  catalogModelFor,
   isFile,
   normalizeStrataProfile,
   pythonCandidates,
@@ -215,7 +217,8 @@ export const STRATA_PROFILE: EngineProfileSpec = {
     // derived fact up as a knob (and duplicate what the config filename already
     // says: pack name + ctx). The curious open the JSON; the chips carry the
     // capability readout.
-    const parallel = (asProfile(raw) ?? {}).parallel ?? 1;
+    const profile = asProfile(raw) ?? {};
+    const parallel = profile.parallel ?? 1;
     // The resource switch's numbers are a launch fact the operator should see
     // next to MTP/Vision — the plan panel is where a switch and its effect
     // meet. Resolved through the SAME plan the spawn writes, so the chips and
@@ -232,6 +235,28 @@ export const STRATA_PROFILE: EngineProfileSpec = {
       host: ramKeepHostFor(catalogFamilyFor(where.modelPath)),
     });
     const estimate = estimateStrataRun(layout, where, plan.ramKeepGib);
+    // Shape packs carry no pack/dense.bin, so the ready-pack estimate above
+    // answers nothing; their budget comes from the vendor's own fit numbers.
+    const family = catalogFamilyFor(where.modelPath);
+    const model = family?.layout.kind === 'shape-pack' ? catalogModelFor(where.modelPath) : undefined;
+    const shapeFit = family && model && where.vramMb != null
+      ? strataShapeFit({
+          familyId: family.id,
+          modelId: model.id,
+          ctx,
+          vramMb: where.vramMb,
+          ramBytes,
+          profile,
+          mtp: !!layout.mtp,
+          vision: !!layout.mmproj,
+        })
+      : null;
+    const effective = {
+      ...estimate,
+      ...(shapeFit && shapeFit.ramBytes > 0
+        ? { ramResident: residentFit(shapeFit.ramBytes, where, plan.ramKeepGib) }
+        : {}),
+    };
     // The PLE table is its own role file and the row that stays in host RAM
     // for the whole run (the engine's log calls it "locked in RAM"), so the
     // chip carries its size — the answer to "what does this file do" at a
@@ -255,8 +280,8 @@ export const STRATA_PROFILE: EngineProfileSpec = {
         // is the difference between experts in RAM and experts off the drive —
         // the one fact that decides whether a long prompt takes seconds or
         // minutes, so it sits beside the capability chips before the launch.
-        ...(estimate.ramResident
-          ? [{ label: `RAM ${(estimate.ramResident.bytes / 1_073_741_824).toFixed(1)} GiB`, on: estimate.ramResident.fits }]
+        ...(effective.ramResident
+          ? [{ label: `RAM ${(effective.ramResident.bytes / 1_073_741_824).toFixed(1)} GiB`, on: effective.ramResident.fits }]
           : []),
         // One-at-a-time is the default and says nothing; a batch the operator
         // asked for is a fact worth seeing next to MTP/Vision.
@@ -266,7 +291,7 @@ export const STRATA_PROFILE: EngineProfileSpec = {
       // it so a blank override reads as "follows the model", never as an empty
       // pick. Absent when the layout resolved no projector (or vision is off).
       ...(layout.mmproj ? { resolved: { mmproj: layout.mmproj } } : {}),
-      ...estimate,
+      ...effective,
     };
   },
   // The HTTP surface answers as the pack's name — the same string the generated

@@ -51,6 +51,9 @@ export { buildStrataConfig, strataConfigDir, strataConfigPath, writeStrataConfig
 
 export { resourcePlan } from './resources.js';
 
+export { strataShapeFit } from './fit.js';
+export type { StrataShapeFit, StrataShapeFitInput } from './fit.js';
+
 export { acceptsFor, fieldsFor, STRATA_PROFILE, STRATA_SETUP } from './profile.js';
 
 export { installStrataAsset, removeStrataAsset, strataFrontEndAsset } from './assets.js';

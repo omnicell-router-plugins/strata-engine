@@ -40,9 +40,9 @@ export const runSpec = {
 export const runSpecAuto = {
   'en-US': 'Auto (recommended)',
   'zh-CN': '自动（推荐）',
-  'de-DE': 'Auto (empfohlen)',
-  'es-ES': 'Auto (recomendado)',
-  'fr-FR': 'Auto (recommandé)',
+  'de-DE': 'Automatisch (empfohlen)',
+  'es-ES': 'Automático (recomendado)',
+  'fr-FR': 'Automatique (recommandé)',
   'ja-JP': '自動（推奨）',
   'ko-KR': '자동(권장)',
   'pt-BR': 'Automático (recomendado)',
@@ -51,9 +51,9 @@ export const runSpecAuto = {
 export const runSpecHint = {
   'en-US': 'Keep Auto unless you need a specific drafter. Off uses none.',
   'zh-CN': '一般保持自动。没有特殊需要就别改。关闭则不用草稿器。',
-  'de-DE': 'Auto belassen, außer ein bestimmter Drafter ist nötig. Aus nutzt keinen.',
-  'es-ES': 'Deja Auto salvo que necesites un borrador concreto. Desactivado no usa ninguno.',
-  'fr-FR': 'Gardez Auto sauf besoin d’un brouillon précis. Désactivé n’en utilise aucun.',
+  'de-DE': 'Automatisch belassen, außer ein bestimmter Drafter ist nötig. Aus nutzt keinen.',
+  'es-ES': 'Deja el modo automático salvo que necesites un borrador concreto. Desactivado no usa ninguno.',
+  'fr-FR': 'Gardez le mode automatique sauf besoin d’un brouillon précis. Désactivé n’en utilise aucun.',
   'ja-JP': '特別な指定がなければ自動のまま。オフはドラフトを使いません。',
   'ko-KR': '특별한 필요가 없으면 자동을 유지하세요. 끄기는 드래프트를 쓰지 않습니다.',
   'pt-BR': 'Mantenha Automático salvo se precisar de um rascunho específico. Desligado não usa nenhum.',
@@ -233,4 +233,15 @@ export const strataSectionAdvanced = {
   'ja-JP': '詳細',
   'ko-KR': '고급',
   'pt-BR': 'Avançado',
+};
+
+export const strataEstimateDetail = {
+  'en-US': 'Strata vendor estimate for this dedicated shape pack under a CUDA card: weights, KV / working memory and the routed experts the card holds; RAM counts the host-side part (PLE / Engram tables, experts the card cannot hold, vision / host cache) without the OS or driver reserve. Runtime scratch and other programs are excluded.',
+  'zh-CN': 'Strata 厂商估算（按 CUDA 显卡）：专用形状包的权重、KV / 工作内存与显卡可容纳的路由专家；内存计主机侧部分（PLE / Engram 表、显卡放不下的专家、视觉 / 主机缓存），不含系统与驱动预留。不含运行时临时缓冲及其他程序占用。',
+  'de-DE': 'Strata-Herstellerschätzung für dieses dedizierte Shape-Pack auf einer CUDA-Karte: Gewichte, KV-/Arbeitsspeicher und die auf der Karte gehaltenen Experten; RAM zählt den Host-Anteil (PLE-/Engram-Tabellen, nicht auf der Karte gehaltene Experten, Vision-/Host-Cache) ohne Betriebssystem- oder Treiberreserve. Laufzeittemporärspeicher und andere Programme sind nicht enthalten.',
+  'es-ES': 'Estimación del fabricante de Strata para este paquete de forma dedicado en una tarjeta CUDA: pesos, memoria KV / de trabajo y los expertos enrutados que caben en la tarjeta; la RAM cuenta la parte del host (tablas PLE / Engram, expertos que no caben en la tarjeta, visión / caché del host) sin la reserva del sistema ni del controlador. Se excluyen los temporales de ejecución y otros programas.',
+  'fr-FR': 'Estimation de l’éditeur Strata pour ce pack de forme dédié sur une carte CUDA : poids, mémoire KV / de travail et les experts routés tenus par la carte ; la RAM compte la part hôte (tables PLE / Engram, experts que la carte ne peut pas tenir, vision / cache hôte) sans la réserve du système ni du pilote. Les tampons temporaires d’exécution et les autres programmes sont exclus.',
+  'ja-JP': 'CUDA カード向け Strata ベンダー推定です。専用シェイプパックの重み、KV / 作業メモリ、カードに収まるルーテッドエキスパートを VRAM に、ホスト側の部分（PLE / Engram テーブル、カードに収まらないエキスパート、視覚 / ホストキャッシュ）を RAM に計上します。OS やドライバーの予約、実行時の一時バッファ、他のプログラムは含みません。',
+  'ko-KR': 'CUDA 카드 기준 Strata 벤더 추정입니다. 전용 셰이프 팩의 가중치, KV / 작업 메모리, 카드에 들어가는 라우팅 전문가를 VRAM으로, 호스트 측 부분(PLE / Engram 표, 카드에 들어가지 않는 전문가, 비전 / 호스트 캐시)을 RAM으로 계산하며 OS와 드라이버 예약은 제외합니다. 런타임 임시 버퍼와 다른 프로그램은 포함하지 않습니다.',
+  'pt-BR': 'Estimativa do fornecedor Strata para este pacote de forma dedicado em uma placa CUDA: pesos, memória KV / de trabalho e os especialistas roteados que a placa comporta; a RAM conta a parte do host (tabelas PLE / Engram, especialistas que a placa não comporta, visão / cache do host) sem a reserva do sistema nem do driver. Buffers temporários de execução e outros programas ficam de fora.',
 };

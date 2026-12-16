@@ -62,7 +62,9 @@ import { installedShapeLaunchRows, shapeAssetItems, shapeBinaryFor } from './str
 import { installStrataAsset, removeStrataAsset, strataFrontEndAsset } from './assets.js';
 import { strataConfigPath, buildStrataConfig, writeStrataConfig } from './config.js';
 import { shapeComponentsEnv } from './components.js';
-import { acceptsFor, STRATA_PROFILE, STRATA_SETUP } from './profile.js';
+import { acceptsFor, fieldsFor, STRATA_PROFILE, STRATA_SETUP } from './profile.js';
+import { strataShapeFit } from './fit.js';
+import { strataEstimateDetail } from './locale.js';
 import { adapterFor, layoutKindFor, resolveStrataLayout, strataDedicatedPackReason } from './registry.js';
 import type { StrataLayout, StrataLayoutContext, StrataProfile } from './types.js';
 
@@ -212,6 +214,68 @@ export const STRATA_RUNTIME: EngineRuntime = {
     if (entry?.ramGb != null) return entry.ramGb * 1024;
     if ((meta?.experts ?? 0) > 0) return sizeBytes / (1024 * 1024);
     return undefined;
+  },
+
+  /**
+   * Package-owned resource projection for the dedicated shape families
+   * (ADR-0045): the card side is the vendor fit model's VRAM occupancy and
+   * the host side is its resident need. A ready-made pack has no shape fit
+   * table and answers null — its budget stays the pack declaration.
+   */
+  estimateResources: async (input) => {
+    const family = catalogFamilyFor(input.modelPath);
+    const model = catalogModelFor(input.modelPath);
+    if (!family || family.layout.kind !== 'shape-pack' || !model) return null;
+    const profile = asProfile(input.profile) ?? {};
+    const resolved = resolveStrataLayout({
+      modelPath: input.modelPath,
+      profile,
+      ...(input.binary ? { binary: input.binary } : {}),
+    });
+    const layout = family.layout;
+    const mtp = resolved.ok
+      ? Boolean(resolved.layout.mtp)
+      : draftingOf(profile) !== 'off' && Boolean(layout.flags?.mtp && layout.roles.includes('mtp'));
+    const vision = resolved.ok
+      ? Boolean(resolved.layout.mmproj)
+      : profile.mmproj !== 'off' && layout.roles.includes('vision');
+    const fit = strataShapeFit({
+      familyId: family.id,
+      modelId: model.id,
+      ctx: input.ctx,
+      ...(input.vramMb != null ? { vramMb: input.vramMb } : {}),
+      ramBytes: input.ramBytes ?? os.totalmem(),
+      profile,
+      mtp,
+      vision,
+    });
+    if (!fit || !Number.isFinite(fit.vramBytes) || fit.vramBytes <= 0) return null;
+    return { vramBytes: fit.vramBytes, detail: strataEstimateDetail };
+  },
+
+  recommendLaunch: (input) => {
+    const headroom = input.mode === 'balanced';
+    const ceiling = input.meta?.maxCtx && input.meta.maxCtx >= 256 ? input.meta.maxCtx : undefined;
+    const baseCtx = ceiling ? Math.min(strataDefaultCtx(), ceiling) : strataDefaultCtx();
+    const isHybrid = input.vramMb != null && input.vramMb > 0 && input.sizeBytes > input.vramMb * 1024 * 1024 * STRATA_HYBRID_FIT_RATIO;
+    const ctx = isHybrid && headroom ? Math.min(baseCtx, STRATA_HYBRID_AUTO_CTX) : baseCtx;
+    const supportsKv = fieldsFor({ modelPath: input.modelPath }).some((f) => f.key === 'kv');
+    const kv = input.mode === 'performance' && input.vramMb != null && input.vramMb >= 24 * 1024 ? 'fp16' : 'int8';
+    const resourceMode = input.mode === 'performance' ? 'performance' : 'work';
+    const profile: Record<string, unknown> = {
+      drafting: 'auto',
+      ...(supportsKv ? { kv } : {}),
+      resourceMode,
+    };
+    const ctxLabel = ctx >= 1024 ? `${Math.round(ctx / 1024)}K` : String(ctx);
+    return {
+      options: { ctx, headroom, extraArgs: [] },
+      profile,
+      summary: {
+        'zh-CN': `MoE 专用引擎 · ${ctxLabel} 上下文${supportsKv ? ` · ${kv.toUpperCase()} KV` : ''} · ${resourceMode === 'performance' ? '全力性能' : '留出余量'}`,
+        'en-US': `Dedicated MoE · ${ctxLabel} ctx${supportsKv ? ` · ${kv.toUpperCase()} KV` : ''} · ${resourceMode === 'performance' ? 'Performance' : 'Balanced'}`,
+      },
+    };
   },
 
   resolveCtx: ({ requested, profile, meta, sizeBytes, vramMb }) => {
